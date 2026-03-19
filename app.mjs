@@ -1,6 +1,16 @@
 const SIDES = ["heads", "tails"];
-const DEFAULT_COUNT = 10;
+const DEFAULT_COUNT = 5;
 const MAX_COUNT = 200;
+const MAX_HISTORY = 10;
+
+function createEmptySummary() {
+  return {
+    heads: 0,
+    tails: 0,
+    rawFlips: 0,
+    mixedPairs: 0,
+  };
+}
 
 function randomSide() {
   return Math.random() < 0.5 ? "heads" : "tails";
@@ -83,12 +93,7 @@ export function summarizeOutcomes(outcomes) {
       summary.mixedPairs += outcome.mixedPair ? 1 : 0;
       return summary;
     },
-    {
-      heads: 0,
-      tails: 0,
-      rawFlips: 0,
-      mixedPairs: 0,
-    },
+    createEmptySummary(),
   );
 }
 
@@ -101,6 +106,12 @@ function buildRunTitle(count, thumbEnabled) {
   return thumbEnabled
     ? `${count} ${coinLabel}, Krark's Thumb enabled`
     : `${count} ${coinLabel}, fair flips`;
+}
+
+function buildRunCaption(thumbEnabled, preferredSide) {
+  return thumbEnabled
+    ? `If a pair disagreed, the simulator kept ${titleCase(preferredSide)}.`
+    : "Each card below shows one fair coin flip.";
 }
 
 function buildProbabilityCopy(thumbEnabled, preferredSide) {
@@ -132,6 +143,46 @@ function buildResultDetail(outcome, thumbEnabled, preferredSide) {
   return `${titleCase(preferredSide)} was kept and ${titleCase(outcome.discarded)} was ignored.`;
 }
 
+function buildHistoryMeta({ count, thumbEnabled, preferredSide }) {
+  const coinLabel = count === 1 ? "coin" : "coins";
+
+  if (!thumbEnabled) {
+    return `${count} ${coinLabel} • fair flips`;
+  }
+
+  return `${count} ${coinLabel} • Krark's Thumb • favor ${titleCase(preferredSide)}`;
+}
+
+function buildHistorySequence(outcomes) {
+  const previewLimit = 12;
+  const tokens = outcomes
+    .slice(0, previewLimit)
+    .map(({ kept }) => (kept === "heads" ? "H" : "T"));
+
+  if (outcomes.length > previewLimit) {
+    tokens.push(`+${outcomes.length - previewLimit}`);
+  }
+
+  return tokens.join(" ");
+}
+
+function createHistoryEntry({
+  runNumber,
+  outcomes,
+  summary,
+  thumbEnabled,
+  preferredSide,
+}) {
+  return {
+    runNumber,
+    count: outcomes.length,
+    thumbEnabled,
+    preferredSide,
+    summary,
+    sequence: buildHistorySequence(outcomes),
+  };
+}
+
 function createPill(side, label) {
   const pill = document.createElement("span");
   pill.className = `pill ${side}`;
@@ -139,11 +190,11 @@ function createPill(side, label) {
   return pill;
 }
 
-function renderEmptyState(resultsGrid) {
+function renderEmptyState(resultsGrid, message = "Choose a batch size and flip the coins.") {
   resultsGrid.innerHTML = "";
   const emptyState = document.createElement("div");
   emptyState.className = "empty-state";
-  emptyState.textContent = "Choose a batch size and flip the coins.";
+  emptyState.textContent = message;
   resultsGrid.append(emptyState);
 }
 
@@ -193,6 +244,44 @@ function renderResults({
   }
 }
 
+function renderHistory(history, historyList) {
+  historyList.innerHTML = "";
+
+  if (history.length === 0) {
+    renderEmptyState(historyList, "No runs saved yet. Flip coins to start a history.");
+    return;
+  }
+
+  history.forEach((entry) => {
+    const item = document.createElement("article");
+    item.className = "history-item";
+
+    const topLine = document.createElement("div");
+    topLine.className = "history-topline";
+
+    const title = document.createElement("strong");
+    title.className = "history-title";
+    title.textContent = `Run ${entry.runNumber}`;
+
+    const summary = document.createElement("span");
+    summary.className = "history-summary";
+    summary.textContent = `${entry.summary.heads} heads • ${entry.summary.tails} tails`;
+
+    topLine.append(title, summary);
+
+    const meta = document.createElement("p");
+    meta.className = "history-meta";
+    meta.textContent = buildHistoryMeta(entry);
+
+    const sequence = document.createElement("p");
+    sequence.className = "history-sequence";
+    sequence.textContent = entry.sequence;
+
+    item.append(topLine, meta, sequence);
+    historyList.append(item);
+  });
+}
+
 function syncThumbPreference({ thumbEnabledInput, preferenceGroup }) {
   preferenceGroup.classList.toggle("is-hidden", !thumbEnabledInput.checked);
 }
@@ -202,11 +291,44 @@ function readPreferredSide(form) {
   return selected?.value ?? "heads";
 }
 
-function updateStats(summary) {
-  document.querySelector('[data-stat="heads"]').textContent = String(summary.heads);
-  document.querySelector('[data-stat="tails"]').textContent = String(summary.tails);
-  document.querySelector('[data-stat="rawFlips"]').textContent = String(summary.rawFlips);
-  document.querySelector('[data-stat="mixedPairs"]').textContent = String(summary.mixedPairs);
+function updateStats(summary, statNodes) {
+  statNodes.heads.textContent = String(summary.heads);
+  statNodes.tails.textContent = String(summary.tails);
+  statNodes.rawFlips.textContent = String(summary.rawFlips);
+  statNodes.mixedPairs.textContent = String(summary.mixedPairs);
+}
+
+function updateHistoryButton(historyButton, historyPanel, historyLength) {
+  const visible = !historyPanel.classList.contains("is-hidden");
+  const prefix = visible ? "Hide History" : "History";
+  const suffix = historyLength > 0 ? ` (${historyLength})` : "";
+
+  historyButton.textContent = `${prefix}${suffix}`;
+  historyButton.setAttribute("aria-expanded", String(visible));
+}
+
+function syncSetupDisplay({
+  form,
+  thumbEnabledInput,
+  preferenceGroup,
+  probabilityCopy,
+}) {
+  syncThumbPreference({ thumbEnabledInput, preferenceGroup });
+  probabilityCopy.textContent = buildProbabilityCopy(
+    thumbEnabledInput.checked,
+    readPreferredSide(form),
+  );
+}
+
+function clearCurrentRun(elements) {
+  elements.runTitle.textContent = "No outcomes yet";
+  elements.runCaption.textContent = "Flip coins to generate a run.";
+  elements.boardCopy.textContent = "Flip the coins to populate the board.";
+  updateStats(createEmptySummary(), elements.statNodes);
+  renderEmptyState(
+    elements.resultsGrid,
+    "No outcomes yet. Flip the coins to generate a run.",
+  );
 }
 
 function runSimulation({
@@ -219,9 +341,10 @@ function runSimulation({
   const summary = summarizeOutcomes(outcomes);
 
   elements.runTitle.textContent = buildRunTitle(outcomes.length, thumbEnabled);
-  elements.runCaption.textContent = thumbEnabled
-    ? `If a pair disagreed, the simulator kept ${titleCase(preferredSide)}.`
-    : "Each card below shows one fair coin flip.";
+  elements.runCaption.textContent = buildRunCaption(
+    thumbEnabled,
+    preferredSide,
+  );
   elements.probabilityCopy.textContent = buildProbabilityCopy(
     thumbEnabled,
     preferredSide,
@@ -232,7 +355,7 @@ function runSimulation({
     summary.mixedPairs,
   );
 
-  updateStats(summary);
+  updateStats(summary, elements.statNodes);
   renderResults({
     outcomes,
     summary,
@@ -241,6 +364,8 @@ function runSimulation({
     resultsGrid: elements.resultsGrid,
     template: elements.template,
   });
+
+  return { outcomes, summary };
 }
 
 function boot() {
@@ -261,43 +386,126 @@ function boot() {
     runTitle: document.getElementById("run-title"),
     runCaption: document.getElementById("run-caption"),
     boardCopy: document.getElementById("board-copy"),
+    historyButton: document.getElementById("history-button"),
+    historyPanel: document.getElementById("history-panel"),
+    historyList: document.getElementById("history-list"),
+    statNodes: {
+      heads: document.querySelector('[data-stat="heads"]'),
+      tails: document.querySelector('[data-stat="tails"]'),
+      rawFlips: document.querySelector('[data-stat="rawFlips"]'),
+      mixedPairs: document.querySelector('[data-stat="mixedPairs"]'),
+    },
+  };
+
+  if (
+    !elements.resultsGrid ||
+    !elements.template ||
+    !elements.probabilityCopy ||
+    !elements.runTitle ||
+    !elements.runCaption ||
+    !elements.boardCopy ||
+    !elements.historyButton ||
+    !elements.historyPanel ||
+    !elements.historyList ||
+    !elements.statNodes.heads ||
+    !elements.statNodes.tails ||
+    !elements.statNodes.rawFlips ||
+    !elements.statNodes.mixedPairs
+  ) {
+    return;
+  }
+  const historyState = {
+    items: [],
+    nextRunNumber: 1,
   };
 
   thumbEnabledInput.addEventListener("change", () => {
-    syncThumbPreference({ thumbEnabledInput, preferenceGroup });
+    syncSetupDisplay({
+      form,
+      thumbEnabledInput,
+      preferenceGroup,
+      probabilityCopy: elements.probabilityCopy,
+    });
   });
+
+  form
+    .querySelectorAll('input[name="preferredSide"]')
+    .forEach((input) =>
+      input.addEventListener("change", () => {
+        syncSetupDisplay({
+          form,
+          thumbEnabledInput,
+          preferenceGroup,
+          probabilityCopy: elements.probabilityCopy,
+        });
+      }),
+    );
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
 
-    runSimulation({
+    const thumbEnabled = thumbEnabledInput.checked;
+    const preferredSide = readPreferredSide(form);
+    const runResult = runSimulation({
       count: coinCountInput.value,
-      thumbEnabled: thumbEnabledInput.checked,
-      preferredSide: readPreferredSide(form),
+      thumbEnabled,
+      preferredSide,
       elements,
     });
+
+    historyState.items.unshift(
+      createHistoryEntry({
+        runNumber: historyState.nextRunNumber,
+        outcomes: runResult.outcomes,
+        summary: runResult.summary,
+        thumbEnabled,
+        preferredSide,
+      }),
+    );
+    historyState.nextRunNumber += 1;
+    historyState.items = historyState.items.slice(0, MAX_HISTORY);
+    renderHistory(historyState.items, elements.historyList);
+    updateHistoryButton(
+      elements.historyButton,
+      elements.historyPanel,
+      historyState.items.length,
+    );
   });
 
   resetButton.addEventListener("click", () => {
     form.reset();
     coinCountInput.value = String(DEFAULT_COUNT);
-    syncThumbPreference({ thumbEnabledInput, preferenceGroup });
-    runSimulation({
-      count: DEFAULT_COUNT,
-      thumbEnabled: false,
-      preferredSide: "heads",
-      elements,
+    syncSetupDisplay({
+      form,
+      thumbEnabledInput,
+      preferenceGroup,
+      probabilityCopy: elements.probabilityCopy,
     });
+    clearCurrentRun(elements);
   });
 
-  syncThumbPreference({ thumbEnabledInput, preferenceGroup });
-  renderEmptyState(elements.resultsGrid);
-  runSimulation({
-    count: DEFAULT_COUNT,
-    thumbEnabled: false,
-    preferredSide: "heads",
-    elements,
+  elements.historyButton.addEventListener("click", () => {
+    elements.historyPanel.classList.toggle("is-hidden");
+    updateHistoryButton(
+      elements.historyButton,
+      elements.historyPanel,
+      historyState.items.length,
+    );
   });
+
+  syncSetupDisplay({
+    form,
+    thumbEnabledInput,
+    preferenceGroup,
+    probabilityCopy: elements.probabilityCopy,
+  });
+  clearCurrentRun(elements);
+  renderHistory(historyState.items, elements.historyList);
+  updateHistoryButton(
+    elements.historyButton,
+    elements.historyPanel,
+    historyState.items.length,
+  );
 }
 
 if (typeof document !== "undefined") {

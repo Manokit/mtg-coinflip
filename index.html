@@ -21,26 +21,28 @@
     <div class="page-glow page-glow-b"></div>
 
     <main class="shell">
-      <section class="hero panel">
-        <div class="hero-copy">
-          <p class="eyebrow">Magic Coin Flip Simulator</p>
-          <h1>Krark's Thumb Coinflip Lab</h1>
-          <p class="hero-text">
-            Set the number of coins, enable Krark's Thumb when you want the
-            double-flip replacement effect, and inspect the kept result for
-            every coin.
-          </p>
-        </div>
-
-        <div class="hero-coins" aria-hidden="true">
-          <div class="coin-stack coin-stack-a"></div>
-          <div class="coin-stack coin-stack-b"></div>
-          <div class="coin-stack coin-stack-c"></div>
-        </div>
-      </section>
-
       <section class="workspace">
-        <form class="controls panel" id="simulator-form">
+        <aside class="sidebar">
+          <section class="intro panel">
+            <div class="intro-head">
+              <div class="hero-copy">
+                <p class="eyebrow">Magic Coin Flip Simulator</p>
+                <h1>Krark's Thumb Coinflip Lab</h1>
+                <p class="hero-text">
+                  Flip a custom batch, optionally apply Krark's Thumb, and keep
+                  a compact running log of your recent results.
+                </p>
+              </div>
+
+              <div class="hero-coins" aria-hidden="true">
+                <div class="coin-stack coin-stack-a"></div>
+                <div class="coin-stack coin-stack-b"></div>
+                <div class="coin-stack coin-stack-c"></div>
+              </div>
+            </div>
+          </section>
+
+          <form class="controls panel" id="simulator-form">
           <div class="panel-heading">
             <div>
               <p class="eyebrow">Setup</p>
@@ -61,7 +63,7 @@
                 min="1"
                 max="200"
                 step="1"
-                value="10"
+                value="5"
                 inputmode="numeric"
               />
               <span class="field-hint">1 to 200</span>
@@ -108,18 +110,30 @@
               Reset
             </button>
           </div>
-        </form>
+          </form>
+        </aside>
 
         <section class="results">
           <div class="summary panel">
             <div class="panel-heading">
               <div>
                 <p class="eyebrow">Latest Run</p>
-                <h2 id="run-title">10 coins, fair flips</h2>
+                <h2 id="run-title">No outcomes yet</h2>
               </div>
-              <p class="microcopy" id="run-caption">
-                Each card below shows the final kept outcome.
-              </p>
+              <div class="panel-actions">
+                <p class="microcopy" id="run-caption">
+                  Flip coins to generate a run.
+                </p>
+                <button
+                  class="button button-ghost history-toggle"
+                  type="button"
+                  id="history-button"
+                  aria-expanded="false"
+                  aria-controls="history-panel"
+                >
+                  History
+                </button>
+              </div>
             </div>
 
             <div class="stat-grid" id="stat-grid">
@@ -141,6 +155,20 @@
               </article>
             </div>
           </div>
+
+          <section class="panel history-panel is-hidden" id="history-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Recent Runs</p>
+                <h2>History</h2>
+              </div>
+              <p class="microcopy">
+                Newest runs appear at the top of the list.
+              </p>
+            </div>
+
+            <div class="history-list" id="history-list"></div>
+          </section>
 
           <section class="panel board">
             <div class="panel-heading">
