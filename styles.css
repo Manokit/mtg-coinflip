@@ -442,6 +442,10 @@ input[type="number"]:focus {
   gap: 0.9rem;
 }
 
+.history-panel.is-hidden {
+  display: none;
+}
+
 .history-list {
   display: grid;
   gap: 0.8rem;
