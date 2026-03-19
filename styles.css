@@ -449,6 +449,9 @@ input[type="number"]:focus {
 .history-list {
   display: grid;
   gap: 0.8rem;
+  max-height: 28rem;
+  overflow-y: auto;
+  padding-right: 0.25rem;
 }
 
 .history-item {
