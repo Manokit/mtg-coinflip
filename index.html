@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Krark's Thumb Coinflip Lab</title>
+    <meta
+      name="description"
+      content="Flip any number of coins, toggle Krark's Thumb, and inspect every outcome in a polished GitHub Pages-friendly simulator."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Space+Grotesk:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="page-glow page-glow-a"></div>
+    <div class="page-glow page-glow-b"></div>
+
+    <main class="shell">
+      <section class="hero panel">
+        <div class="hero-copy">
+          <p class="eyebrow">Magic Coin Flip Simulator</p>
+          <h1>Krark's Thumb Coinflip Lab</h1>
+          <p class="hero-text">
+            Set the number of coins, enable Krark's Thumb when you want the
+            double-flip replacement effect, and inspect the kept result for
+            every coin.
+          </p>
+        </div>
+
+        <div class="hero-coins" aria-hidden="true">
+          <div class="coin-stack coin-stack-a"></div>
+          <div class="coin-stack coin-stack-b"></div>
+          <div class="coin-stack coin-stack-c"></div>
+        </div>
+      </section>
+
+      <section class="workspace">
+        <form class="controls panel" id="simulator-form">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Setup</p>
+              <h2>Choose your flip batch</h2>
+            </div>
+            <p class="microcopy" id="probability-copy">
+              Honest flips: each coin is a straight 50/50.
+            </p>
+          </div>
+
+          <label class="field" for="coin-count">
+            <span class="field-label">Number of coins</span>
+            <div class="field-row">
+              <input
+                id="coin-count"
+                name="coinCount"
+                type="number"
+                min="1"
+                max="200"
+                step="1"
+                value="10"
+                inputmode="numeric"
+              />
+              <span class="field-hint">1 to 200</span>
+            </div>
+          </label>
+
+          <label class="toggle-card" for="thumb-enabled">
+            <div>
+              <span class="field-label">Krark's Thumb</span>
+              <p class="toggle-copy">
+                Flip two coins for each result and ignore one of them.
+              </p>
+            </div>
+            <span class="toggle">
+              <input id="thumb-enabled" name="thumbEnabled" type="checkbox" />
+              <span class="toggle-ui"></span>
+            </span>
+          </label>
+
+          <fieldset class="preference is-hidden" id="preference-group">
+            <legend class="field-label">When the flips disagree, keep</legend>
+            <div class="segmented-control">
+              <label>
+                <input
+                  type="radio"
+                  name="preferredSide"
+                  value="heads"
+                  checked
+                />
+                <span>Heads</span>
+              </label>
+              <label>
+                <input type="radio" name="preferredSide" value="tails" />
+                <span>Tails</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <div class="button-row">
+            <button class="button button-primary" type="submit">
+              Flip Coins
+            </button>
+            <button class="button button-secondary" type="button" id="reset-button">
+              Reset
+            </button>
+          </div>
+        </form>
+
+        <section class="results">
+          <div class="summary panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Latest Run</p>
+                <h2 id="run-title">10 coins, fair flips</h2>
+              </div>
+              <p class="microcopy" id="run-caption">
+                Each card below shows the final kept outcome.
+              </p>
+            </div>
+
+            <div class="stat-grid" id="stat-grid">
+              <article class="stat-card">
+                <span class="stat-label">Heads kept</span>
+                <strong class="stat-value" data-stat="heads">0</strong>
+              </article>
+              <article class="stat-card">
+                <span class="stat-label">Tails kept</span>
+                <strong class="stat-value" data-stat="tails">0</strong>
+              </article>
+              <article class="stat-card">
+                <span class="stat-label">Underlying flips</span>
+                <strong class="stat-value" data-stat="rawFlips">0</strong>
+              </article>
+              <article class="stat-card">
+                <span class="stat-label">Mixed pairs</span>
+                <strong class="stat-value" data-stat="mixedPairs">0</strong>
+              </article>
+            </div>
+          </div>
+
+          <section class="panel board">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Outcomes</p>
+                <h2>Flip results</h2>
+              </div>
+              <p class="microcopy" id="board-copy">
+                Flip the coins to populate the board.
+              </p>
+            </div>
+
+            <div class="results-grid" id="results-grid" aria-live="polite"></div>
+          </section>
+        </section>
+      </section>
+    </main>
+
+    <template id="result-card-template">
+      <article class="result-card">
+        <div class="result-topline">
+          <span class="result-index"></span>
+          <span class="result-badge"></span>
+        </div>
+        <strong class="result-kept"></strong>
+        <p class="result-detail"></p>
+        <div class="result-raw"></div>
+      </article>
+    </template>
+
+    <script type="module" src="./app.mjs"></script>
+  </body>
+</html>
